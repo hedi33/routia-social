@@ -4,65 +4,76 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 BG, AMB, WHITE, RED = (4, 6, 8), (255, 170, 0), (255, 255, 255), (255, 51, 51)
-BLOB = "/tmp/claude-tool-results/2c0401ff-bc72-5777-9646-a1c0c0c45e13/mcp-Speko-blob-*-%s.wav"
+WAVDIR = "/tmp/claude-0/-home-claude-routia-social/602ecc21-ec54-584b-83b6-a8f5cd21d0de/scratchpad/a"  # voix Marc (Speko), un WAV par reel
 FB = "node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff"
 F8 = "node_modules/@fontsource/barlow/files/barlow-latin-800-normal.woff"
 F6 = "node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff"
 w, a, r = WHITE, AMB, RED
 
-# (badge, [(big lines, colour, size)], spoken paragraph used as subtitle)
+# Semaine du 23 au 29/12/2026 (les reels du 16 au 22/12 sont dans l'historique git)
+DATES = {"gps": "2026-12-23", "noel": "2026-12-24", "noelpov": "2026-12-25", "h56": "2026-12-26",
+ "cabine": "2026-12-27", "neuf": "2026-12-28", "cafe": "2026-12-29"}
+
+# (badge, [(ligne, couleur, taille)], texte parlé = sous-titre)
 REELS = {
- "quai": ("9fc95a2b", [
-  ("LA GALÈRE", [("À QUAI", w, 260), ("ET T'ATTENDS", a, 170)], "T'es à quai. T'attends. Et là, on te dit : « Le cariste est en pause, tu peux décharger toi-même ? »"),
-  ("LA GALÈRE", [("TES HEURES", w, 210), ("SONT DÉJÀ LÀ", a, 160)], "Toi, t'as déjà tes heures dans les pattes."),
-  ("LA GALÈRE", [("TU DIS NON ?", w, 190), ("PAS ARRANGEANT", r, 150)], "Et si tu dis non, c'est toi le mec pas arrangeant."),
-  ("À TOI", [("TU FAIS", w, 260), ("QUOI ?", a, 300)], "Sois honnête : tu fais quoi dans ce cas-là ?")]),
- "pause": ("dc08d3f0", [
-  ("T'AS LE DROIT ?", [("30 MIN", a, 290), ("PUIS 15 ?", w, 270)], "Quarante-cinq minutes de pause. T'as le droit de faire trente, puis quinze ?"),
-  ("T'AS LE DROIT ?", [("RÉPONDS", w, 250), ("AVANT LA FIN", a, 170)], "Réponds avant la fin."),
-  ("LA RÉPONSE", [("NON", r, 480)], "Eh bah non."),
-  ("LA RÈGLE", [("15 D'ABORD", a, 220), ("30 ENSUITE", w, 220)], "Si tu la coupes, c'est quinze d'abord, et trente ensuite. Jamais l'inverse."),
-  ("À TOI", [("DÉJÀ FAIT", w, 220), ("AVOIR ?", a, 270)], "Allez, sois honnête : tu t'es déjà fait avoir ?")]),
- "phrases": ("6547ccad", [
-  ("TU L'AS ENTENDU", [("LES PHRASES", w, 200), ("DE ROUTIER", a, 210)], "Les phrases que t'as forcément entendues quand t'es routier."),
-  ("N° 1", [("« T'EN AS POUR", w, 160), ("5 MINUTES »", a, 210)], "« T'en as pour cinq minutes. » Trois heures après, t'es toujours là."),
-  ("N° 2", [("« T'ES EN AVANCE,", w, 135), ("REVIENS PLUS TARD »", a, 125)], "« T'es en avance, reviens cet après-midi. »"),
-  ("N° 3", [("« T'ES EN", w, 220), ("RETARD… »", r, 230)], "« T'es en retard, on va voir si on te prend. »"),
-  ("N° 4", [("« C'EST PAS", w, 200), ("MOI ! »", a, 280)], "« C'est pas moi qui ai passé la commande. »"),
-  ("À TOI", [("LAQUELLE", w, 250), ("T'ÉNERVE ?", a, 210)], "Laquelle tu peux plus entendre ?")]),
- "famille": ("b61c845d", [
-  ("POV ROUTIER", [("TA FAMILLE", w, 220), ("VS LA RÉALITÉ", a, 165)], "Ce que ta famille croit que tu fais, et la réalité."),
-  ("ILS CROIENT", [("LA FRANCE", w, 230)], "Ils croient : tu visites la France."),
-  ("LA RÉALITÉ", [("LES ZONES", a, 230), ("INDUSTRIELLES", a, 160)], "La réalité : tu visites des zones industrielles."),
-  ("ILS CROIENT", [("TU DORS", w, 260), ("TRANQUILLE", w, 210)], "Ils croient : tu dors tranquille."),
-  ("LA RÉALITÉ", [("LE FRIGO", a, 260), ("D'À CÔTÉ", a, 260)], "La réalité : le frigo d'à côté tourne toute la nuit."),
-  ("ILS CROIENT", [("AU RESTO", w, 260)], "Ils croient : tu manges au resto."),
-  ("LA RÉALITÉ", [("SANDWICH", a, 270), ("À L'ARRÊT", a, 220)], "La réalité : sandwich sur le volant, à l'arrêt."),
-  ("À TOI", [("ILS CROIENT", w, 200), ("QUOI ?", a, 310)], "Toi, ils croient quoi ?")]),
- "carte": ("1f3f1049", [
-  ("LA GALÈRE", [("CARTE CHRONO", w, 180), ("PERDUE ?", r, 260)], "Carte conducteur perdue, à quatre cents bornes du dépôt. Tu fais quoi ?"),
-  ("ÉTAPE 1", [("DÉCLARE", a, 270), ("VOL = POLICE", w, 170)], "Tu déclares la perte, et en cas de vol, tu préviens la police."),
-  ("ÉTAPE 2", [("NOUVELLE CARTE", w, 150), ("SOUS 7 JOURS", a, 185)], "Tu demandes une nouvelle carte sous sept jours."),
-  ("ÉTAPE 3", [("15 JOURS", a, 300), ("MAXIMUM SANS", w, 160)], "Tu peux rouler quinze jours maximum sans elle."),
-  ("ÉTAPE 4", [("TICKET DÉPART", w, 165), ("ET ARRIVÉE", a, 200), ("NOM + SIGNATURE", w, 130)], "Et tu sors un ticket au départ et à l'arrivée, avec ton nom et ta signature."),
-  ("À GARDER", [("GARDE CETTE", w, 200), ("VIDÉO", a, 330)], "Garde cette vidéo, on sait jamais.")]),
- "cabine": ("33af4927", [
-  ("T'AS LE DROIT ?", [("45 H", a, 420), ("EN CABINE ?", w, 190)], "Ton repos de quarante-cinq heures. T'as le droit de le passer en cabine ?"),
+ "gps": [
+  ("LA GALÈRE", [("LE GPS DIT :", w, 170), ("« À DROITE »", a, 230)], "Le GPS te dit : « Tournez à droite. » Sauf que toi, t'es en semi."),
+  ("LA GALÈRE", [("RUE ÉTROITE", w, 210), ("VOITURES GARÉES", a, 150)], "Et à droite, c'est une petite rue, avec des voitures garées des deux côtés."),
+  ("LA GALÈRE", [("PONT TROP BAS", r, 190), ("ET TU PRIES", w, 170)], "Là, tu avances doucement en espérant qu'il n'y ait pas un pont trop bas."),
+  ("À TOI", [("TON PIRE", w, 260), ("DEMI-TOUR ?", a, 230)], "Raconte : c'est quoi ton pire demi-tour en camion ?")],
+ "noel": [
+  ("T'AS LE DROIT ?", [("ROULER LE", w, 200), ("25 DÉCEMBRE ?", a, 170)], "Veille de Noël. T'as le droit de rouler avec ton poids lourd le 25 décembre ?"),
   ("T'AS LE DROIT ?", [("RÉFLÉCHIS", w, 240), ("BIEN", a, 340)], "Réfléchis bien."),
+  ("LA RÉPONSE", [("EN GÉNÉRAL", w, 200), ("NON", r, 420)], "En général, non."),
+  ("LA RÈGLE", [("+ DE 7,5 T", a, 290), ("POIDS LOURDS", w, 190)], "Au-dessus de 7,5 tonnes,"),
+  ("LA RÈGLE", [("INTERDIT DÈS 22 H", a, 150), ("LA VEILLE", w, 150), ("JUSQU'À 22 H", a, 150), ("LE JOUR FÉRIÉ", w, 150)], "c'est interdit à partir de 22 h la veille, jusqu'à 22 h le jour férié."),
+  ("ATTENTION", [("SAUF", w, 220), ("DÉROGATION", a, 200)], "Sauf dérogation."),
+  ("À TOI", [("TON NOËL,", w, 250), ("T'ES OÙ ?", a, 260)], "Et toi, ton Noël, t'es où cette année ?")],
+ "noelpov": [
+  ("POV ROUTIER", [("C'EST NOËL", w, 220), ("T'ES ROUTIER", a, 190)], "POV : c'est Noël, et toi, t'es routier."),
+  ("LES AUTRES", [("À TABLE", w, 300), ("EN FAMILLE", a, 230)], "Tout le monde est à table, avec la famille."),
+  ("TOI", [("GARÉ", a, 300), ("TON PLAT", w, 220), ("DANS LA CABINE", w, 150)], "Toi, t'es garé sur un parking, avec ton plat dans la cabine."),
+  ("MAIS", [("VISIO", a, 330), ("AVEC LES TIENS", w, 150)], "Mais t'as quand même un appel en visio avec tous les tiens."),
+  ("À TOI", [("TON NOËL,", w, 250), ("T'ES OÙ ?", a, 260)], "Et toi, ton Noël, t'es où ?"),
+  ("JOYEUX NOËL", [("BON NOËL", a, 280), ("AUX COLLÈGUES", w, 170)], "Bon Noël à tous les collègues.")],
+ "h56": [
+  ("T'AS LE DROIT ?", [("56 H", a, 420), ("2 SEMAINES ?", w, 190)], "56 heures de conduite. T'as le droit de les faire deux semaines de suite ?"),
+  ("T'AS LE DROIT ?", [("FAIS LE", w, 240), ("CALCUL", a, 330)], "Fais le calcul."),
   ("LA RÉPONSE", [("NON", r, 480)], "Non."),
-  ("LA RÈGLE", [("REPOS NORMAL", w, 180), ("45 H ET PLUS", a, 190), ("PAS DANS LE CAMION", w, 120)], "Le repos hebdo normal, quarante-cinq heures ou plus, ça se prend pas dans le camion."),
-  ("À TOI", [("L'HÔTEL,", w, 260), ("ON TE LE PAYE ?", a, 150)], "Et toi, on te le paye, l'hôtel ?")]),
- "dixheures": ("06b98b84", [
-  ("T'AS LE DROIT ?", [("10 H", a, 420), ("3 FOIS ?", w, 250)], "Dix heures de conduite. T'as le droit de le faire trois fois dans la semaine ?"),
-  ("T'AS LE DROIT ?", [("T'EN PENSES", w, 210), ("QUOI ?", a, 310)], "Alors, t'en penses quoi ?"),
+  ("LA RÈGLE", [("56 H MAX", a, 330), ("PAR SEMAINE", w, 200)], "56 heures maximum par semaine,"),
+  ("LA RÈGLE", [("90 H MAX", a, 330), ("SUR 2 SEMAINES", w, 170), ("DE SUITE", w, 170)], "et 90 heures maximum sur deux semaines de suite."),
+  ("À TOI", [("TA SEMAINE,", w, 220), ("ELLE FAIT", w, 220), ("COMBIEN ?", a, 280)], "Et toi, ta semaine, elle se termine à combien d'heures ?")],
+ "cabine": [
+  ("POV ROUTIER", [("SEUL", w, 330), ("EN CABINE", a, 230)], "Ce que tu dis tout seul dans ta cabine."),
+  ("N° 1", [("« VAS-Y,", w, 240), ("PASSE ! »", a, 280)], "« Vas-y, passe ! » Au gars qui ne t'entend pas."),
+  ("N° 2", [("« MAIS", w, 240), ("CLIGNOTE ! »", a, 220)], "« Mais clignote ! » Au conducteur devant toi."),
+  ("N° 3", [("« ALLEZ,", w, 230), ("PASSE AU VERT ! »", a, 150)], "« Allez, passe au vert ! » Au feu qui est encore rouge."),
+  ("N° 4", [("« OUI, OUI,", w, 200), ("J'AI ENTENDU,", w, 170), ("GPS ! »", a, 280)], "« Oui, oui, je t'ai entendu, GPS. »"),
+  ("À TOI", [("TA PHRASE", w, 230), ("À TOI ?", a, 300)], "Et toi, c'est quoi la phrase que tu dis tout seul ?")],
+ "neuf": [
+  ("T'AS LE DROIT ?", [("REPOS DE 9 H,", a, 200), ("4 FOIS ?", w, 330)], "Repos de 9 heures au lieu du repos normal. T'as le droit de le faire quatre fois avant ton repos hebdo ?"),
+  ("T'AS LE DROIT ?", [("COMPTE", w, 300), ("BIEN", a, 340)], "Compte bien."),
   ("LA RÉPONSE", [("NON", r, 480)], "Non."),
-  ("LA RÈGLE", [("9 H PAR JOUR", w, 190), ("10 H : 2 FOIS", a, 190), ("PAR SEMAINE", w, 160)], "Neuf heures par jour, et dix heures deux fois par semaine. Pas trois."),
-  ("À TOI", [("TU LES GARDES", w, 170), ("POUR QUAND ?", a, 180)], "Et toi, tu les gardes pour quel jour, tes dix heures ?")]),
+  ("LA RÈGLE", [("ENTRE 2 REPOS", w, 180), ("HEBDOMADAIRES", a, 150)], "Entre deux repos hebdomadaires,"),
+  ("LA RÈGLE", [("REPOS RÉDUIT", w, 180), ("À 9 H", a, 300), ("3 FOIS MAX", w, 200)], "tu peux réduire ton repos journalier à 9 heures trois fois maximum."),
+  ("LA RÈGLE", [("PAS", w, 250), ("QUATRE", r, 330)], "Pas quatre."),
+  ("À TOI", [("TU Y RECOURS", w, 160), ("SOUVENT ?", a, 280)], "Et toi, tu y recours souvent, au repos réduit ?")],
+ "cafe": [
+  ("QUESTION IMPORTANTE", [("TON CAFÉ", w, 260), ("DU MATIN ?", a, 220)], "Question importante : ton café du matin, tu le prends où ?"),
+  ("N° 1", [("LE THERMOS", a, 240), ("PRÉPARÉ AVANT", w, 130), ("DE PARTIR", w, 130)], "Numéro un, le thermos, préparé avant de partir."),
+  ("N° 2", [("LA STATION", a, 240), ("SERVICE", a, 240), ("EN ROUTE", w, 160)], "Numéro deux, le café de la station-service, en route."),
+  ("N° 3", [("LA MACHINE", a, 240), ("DU DÉPÔT", a, 240), ("JAMAIS LE MÊME GOÛT", w, 100)], "Numéro trois, la machine du dépôt, qui n'a jamais le même goût deux fois."),
+  ("À TOI", [("VOTE EN", w, 220), ("COMMENTAIRE", a, 170), ("1, 2 OU 3 ?", w, 220)], "Allez, vote en commentaire : un, deux ou trois ?")],
 }
 
-CUTS = {"quai":[7.05,10.0,13.1], "pause":[5.05,7.55,9.05,15.55], "phrases":[4.6,11.75,15.05,18.35,21.25],
- "famille":[3.45,6.65,11.35,14.45,18.55,21.35,25.85], "carte":[3.85,7.35,9.55,12.05,16.15], "cabine":[4.05,5.05,5.95,10.35],
- "dixheures":[7.65,9.45,10.55,16.15]}
+# Début de chaque scène (s) depuis la transcription Speko (word_timestamps), sans la scène 1
+CUTS = {"gps": [6.5, 11.0, 16.0],
+ "noel": [5.0, 6.1, 7.5, 9.0, 14.0, 16.6],
+ "noelpov": [3.9, 7.0, 11.5, 15.6, 19.2],
+ "h56": [4.5, 5.9, 8.3, 10.5, 14.2],
+ "cabine": [2.2, 5.6, 8.7, 12.1, 15.8],
+ "neuf": [6.7, 8.1, 9.5, 11.7, 17.1, 19.0],
+ "cafe": [4.3, 7.8, 11.0, 14.9]}
 
 def font(p, s): return ImageFont.truetype(p, s)
 
@@ -122,15 +133,15 @@ noise = np.random.default_rng(1).integers(0, 9, (H, W, 1), np.uint8)
 base = cv2.add(base, np.repeat(noise, 3, axis=2))
 
 for name in (sys.argv[1:] or REELS):
-    wid, scenes = REELS[name]
-    wav = glob.glob(BLOB % wid)[0]
+    scenes = REELS[name]
+    wav = f"{WAVDIR}/{name}.wav"
     cuts = [0.0] + CUTS[name] + [boundaries(wav, [s[2] for s in scenes])[-1]]
     assert len(cuts) == len(scenes) + 1
     big = [scene_layer(s[0], s[1]) for s in scenes]; subs = [sub_layer(s[2]) for s in scenes]
     total = cuts[-1]
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
         "-i", wav, "-af", "loudnorm=I=-15:TP=-1.5,apad", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-        "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-b:a", "128k", "-movflags", "+faststart", "-t", f"{total:.2f}", f"reel-{name}.mp4"], stdin=subprocess.PIPE)
+        "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-b:a", "128k", "-movflags", "+faststart", "-t", f"{total:.2f}", f"reels/{DATES[name]}.mp4"], stdin=subprocess.PIPE)
     k = 0
     for i in range(int(total*FPS)):
         t = i / FPS
