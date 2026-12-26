@@ -1,0 +1,24 @@
+{
+  "name": "routia-social",
+  "version": "1.0.0",
+  "description": "Visuels publiés sur Facebook et Instagram.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hedi33/routia-social.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/hedi33/routia-social/issues"
+  },
+  "homepage": "https://github.com/hedi33/routia-social#readme",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1"
+  }
+}
