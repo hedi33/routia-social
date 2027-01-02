@@ -1,77 +1,74 @@
-import glob, re, subprocess, sys
+import glob, os, re, subprocess, sys
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 BG, AMB, WHITE, RED = (4, 6, 8), (255, 170, 0), (255, 255, 255), (255, 51, 51)
-WAVDIR = "/tmp/claude-0/-home-claude-routia-social/f6bce4a7-3091-551f-ab0c-4e6c0de390a2/scratchpad/a"  # voix Marc (Speko), un WAV par reel
+WAVDIR = os.environ.get("ROUTIA_WAVDIR", "/tmp/claude-0/-home-claude-routia-social/4c8987f0-a257-5fc6-9e66-01c238b0b86d/scratchpad/a")  # voix Marc (Speko), un WAV par reel
 FB = "node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff"
 F8 = "node_modules/@fontsource/barlow/files/barlow-latin-800-normal.woff"
 F6 = "node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff"
 w, a, r = WHITE, AMB, RED
 
-# Semaine du 30/12/2026 au 05/01/2027 (les reels précédents sont dans l'historique git)
-DATES = {"aire": "2026-12-30", "reveillon": "2026-12-31", "voeux": "2027-01-01", "split": "2027-01-02",
- "quai": "2027-01-03", "hebdo": "2027-01-04", "givre": "2027-01-05"}
+# Semaine du 06/01/2027 au 12/01/2027 (les reels précédents sont dans l'historique git)
+DATES = {"ferry": "2027-01-06", "ville": "2027-01-07", "avance": "2027-01-08", "lit": "2027-01-09",
+ "equipage": "2027-01-10", "repas": "2027-01-11", "plein": "2027-01-12"}
 
 # (badge, [(ligne, couleur, taille)], texte parlé = sous-titre)
 REELS = {
- "aire": [
-  ("LA GALÈRE", [("AIRE DE REPOS", w, 190), ("COMPLÈTE", a, 230)], "Tu arrives sur l'aire de repos. Complète."),
-  ("LA GALÈRE", [("CAMIONS EN", w, 200), ("DOUBLE FILE", a, 220)], "Des camions garés en double file, jusque sur la bretelle."),
-  ("LA GALÈRE", [("TU TOURNES,", w, 230), ("TU TOURNES...", a, 220)], "Alors tu tournes, tu tournes, en espérant qu'un collègue démarre."),
-  ("À TOI", [("TA PIRE AIRE", w, 220), ("POUR UNE PLACE ?", a, 160)], "Dis-moi : c'est laquelle, ta pire aire pour trouver une place ?")],
- "reveillon": [
-  ("POV ROUTIER", [("31 DÉCEMBRE", w, 220), ("T'ES EN ROUTE", a, 190)], "POV : c'est le trente-et-un décembre, et toi, t'es en route."),
-  ("LES AUTRES", [("APÉRO", a, 330), ("CHAMPAGNE", w, 230)], "Les autres préparent l'apéro, et le champagne."),
-  ("TOI", [("THERMOS", a, 300), ("ET RADIO", w, 260)], "Toi, t'as ton thermos, et ta radio."),
-  ("MINUIT", [("MINUIT", a, 330), ("MESSAGE AUX TIENS", w, 130)], "Et à minuit, tu envoies un message à tous les tiens."),
-  ("À TOI", [("TON RÉVEILLON,", w, 170), ("T'ES OÙ ?", a, 280)], "Et toi, ton réveillon, t'es où cette année ?")],
- "voeux": [
-  ("BONNE ANNÉE", [("BONNE", w, 280), ("ANNÉE 2027", a, 230)], "Bonne année à tous les routiers."),
-  ("À TOI DE RÉPONDRE", [("UN SEUL VŒU", w, 210), ("CÔTÉ BOULOT", a, 200)], "Un seul vœu pour cette année, côté boulot."),
-  ("N° 1", [("MOINS", a, 240), ("D'ATTENTE", a, 240), ("AU QUAI", w, 200)], "Numéro un, moins d'attente au quai."),
-  ("N° 2", [("DES PARKINGS", a, 220), ("AVEC DE", w, 170), ("LA PLACE", w, 200)], "Numéro deux, des parkings avec de la place."),
-  ("N° 3", [("DES TRAJETS", a, 220), ("SANS BOUCHON", w, 200)], "Numéro trois, des trajets sans bouchon."),
-  ("À TOI", [("VOTE EN", w, 220), ("COMMENTAIRE", a, 170), ("1, 2 OU 3 ?", w, 220)], "Vote en commentaire : un, deux ou trois ?")],
- "split": [
-  ("T'AS LE DROIT ?", [("REPOS DE 11 H", a, 200), ("EN DEUX FOIS ?", w, 190)], "Ton repos de onze heures. T'as le droit de le couper en deux ?"),
+ "ferry": [
+  ("T'AS LE DROIT ?", [("REPOS INTERROMPU", w, 170), ("SUR LE FERRY ?", a, 190)], "Tu prends le ferry avec ton camion. T'as le droit d'interrompre ton repos ?"),
+  ("T'AS LE DROIT ?", [("RÉFLÉCHIS", w, 240), ("BIEN", a, 340)], "Réfléchis bien."),
+  ("LA RÉPONSE", [("OUI", a, 480), ("REPOS JOURNALIER", w, 130), ("NORMAL", w, 130)], "Oui, pour un repos journalier normal."),
+  ("LA RÈGLE", [("2 INTERRUPTIONS", a, 170), ("MAXIMUM", w, 230)], "Deux interruptions au maximum."),
+  ("LA RÈGLE", [("1 H", a, 420), ("AU TOTAL", w, 220)], "Et une heure au total, pas plus."),
+  ("ATTENTION", [("IL TE FAUT", w, 200), ("UNE COUCHETTE", a, 170), ("OU UNE CABINE", w, 150)], "Et il te faut une couchette ou une cabine."),
+  ("À TOI", [("TA PLUS LONGUE", w, 170), ("TRAVERSÉE ?", a, 280)], "Et toi, ta plus longue traversée en ferry, c'était où ?")],
+ "ville": [
+  ("LA GALÈRE", [("LIVRAISON EN", w, 190), ("CENTRE-VILLE", a, 210)], "Livraison en centre-ville, dans une petite rue."),
+  ("LA GALÈRE", [("CAMIONNETTE", a, 200), ("EN DOUBLE FILE", w, 180), ("JUSTE DEVANT", w, 170)], "Et une camionnette garée en double file, juste devant toi."),
+  ("TOI", [("TU ATTENDS", w, 250), ("TU RESPIRES", a, 250)], "Tu attends, tu respires, et tu regardes l'heure passer."),
+  ("LE PIRE", [("LE CHAUFFEUR", w, 200), ("REVIENT ENFIN", a, 190)], "Et le chauffeur revient enfin, comme si de rien n'était."),
+  ("À TOI", [("TA PIRE VILLE", w, 220), ("POUR LIVRER ?", a, 200)], "Et toi, c'est quelle ville, ta pire pour livrer ?")],
+ "avance": [
+  ("TU L'AS ENTENDU", [("« T'ES EN AVANCE,", w, 160), ("REVIENS PLUS", a, 190), ("TARD »", a, 190)], "Tu arrives à l'heure, et on te dit : « T'es en avance, reviens plus tard. »"),
+  ("EN VRAI", [("TU ROULES POUR", w, 190), ("ÊTRE À L'HEURE", a, 190)], "Tu roules pour être à l'heure, et c'est encore trop tôt."),
+  ("LE LENDEMAIN", [("UN PEU APRÈS :", w, 190), ("« T'ES EN", a, 200), ("RETARD ! »", a, 240)], "Le lendemain, tu arrives un peu après, et là : « T'es en retard ! »"),
+  ("À TOI", [("PLUTÔT EN AVANCE", w, 170), ("OU EN RETARD ?", a, 180)], "Et toi, t'es plutôt en avance, ou en retard ?")],
+ "lit": [
+  ("POV ROUTIER", [("VENDREDI SOIR", w, 200), ("TU RENTRES", a, 240)], "POV : vendredi soir, tu rentres enfin chez toi."),
+  ("TOI", [("UNE VRAIE", w, 230), ("DOUCHE", a, 330), ("CHEZ TOI", w, 200)], "D'abord, une vraie douche, chez toi."),
+  ("TOI", [("TON VRAI LIT", a, 250), ("PAS LA COUCHETTE", w, 150)], "Ensuite, ton vrai lit, pas la couchette."),
+  ("LE LENDEMAIN", [("6 H DU MATIN", a, 230), ("TU TE RÉVEILLES", w, 190), ("QUAND MÊME", w, 190)], "Et le lendemain, six heures du matin, tu te réveilles quand même."),
+  ("À TOI", [("TON PREMIER", w, 230), ("RÉFLEXE", a, 300), ("EN RENTRANT ?", w, 190)], "Et toi, c'est quoi ton premier réflexe en rentrant ?")],
+ "equipage": [
+  ("T'AS LE DROIT ?", [("DOUBLE ÉQUIPAGE :", w, 160), ("REPOS DE 9 H ?", a, 200)], "Tu roules en double équipage. T'as le droit à un repos de neuf heures, au lieu de onze ?"),
   ("T'AS LE DROIT ?", [("RÉFLÉCHIS", w, 240), ("BIEN", a, 340)], "Réfléchis bien."),
   ("LA RÉPONSE", [("OUI", a, 480)], "Oui."),
-  ("LA RÈGLE", [("3 H D'AFFILÉE", a, 190), ("PUIS", w, 200), ("9 H D'AFFILÉE", a, 190)], "Une première partie d'au moins trois heures d'affilée, puis une deuxième d'au moins neuf heures d'affilée."),
-  ("ATTENTION", [("AU TOTAL :", w, 200), ("12 H", r, 420), ("PAS 11", w, 200)], "Mais au total, ça fait douze heures, pas onze."),
-  ("À TOI", [("TU FAIS", w, 230), ("COMMENT ?", a, 280)], "Et toi, tu fais comment, d'habitude ?")],
- "quai": [
-  ("TU L'AS ENTENDU", [("AU QUAI :", w, 200), ("« PRÊT DANS", a, 190), ("10 MINUTES »", a, 190)], "Au quai, tu l'as forcément entendu : « Ça sera prêt dans dix minutes. »"),
-  ("EN VRAI", [("10 MINUTES", a, 260), ("EN VRAI", w, 260)], "Dix minutes, en vrai."),
-  ("UNE HEURE APRÈS", [("1 H", a, 400), ("PLUS TARD", w, 220), ("T'ES TOUJOURS LÀ", w, 120)], "Une heure plus tard, t'es toujours là."),
-  ("LA SUITE", [("« REVENEZ", w, 220), ("DEMAIN MATIN »", a, 170)], "Et la suite, c'est : « Revenez demain matin. »"),
-  ("À TOI", [("TA PLUS LONGUE", w, 170), ("ATTENTE ?", a, 280)], "Raconte : ta plus longue attente au quai, c'était combien d'heures ?")],
- "hebdo": [
-  ("T'AS LE DROIT ?", [("REPOS HEBDO", w, 210), ("RÉDUIT À 24 H ?", a, 170)], "Ton repos hebdomadaire : t'as le droit de le réduire à vingt-quatre heures ?"),
-  ("T'AS LE DROIT ?", [("RÉFLÉCHIS", w, 240), ("BIEN", a, 340)], "Réfléchis bien."),
-  ("LA RÉPONSE", [("OUI,", a, 380), ("MAIS PAS", w, 190), ("TOUT LE TEMPS", w, 150)], "Oui, mais pas tout le temps."),
-  ("LA RÈGLE", [("NORMAL :", w, 220), ("45 H", a, 420)], "Le repos normal, c'est quarante-cinq heures."),
-  ("LA RÈGLE", [("RÉDUIT :", w, 220), ("24 H MINI", a, 300)], "Le repos réduit, vingt-quatre heures minimum."),
-  ("LA RÈGLE", [("SUR 2 SEMAINES", w, 160), ("AU MOINS 1", a, 220), ("REPOS NORMAL", w, 160)], "Mais sur deux semaines de suite, il te faut au moins un repos normal."),
-  ("ATTENTION", [("CE QUI MANQUE", w, 200), ("SE RÉCUPÈRE", a, 200)], "Et ce que t'as perdu, tu dois le récupérer."),
-  ("À TOI", [("TON REPOS HEBDO,", w, 170), ("ÇA FAIT", w, 220), ("COMBIEN ?", a, 280)], "Et toi, ton repos hebdo, il fait combien d'heures ?")],
- "givre": [
-  ("POV ROUTIER", [("6 H DU MATIN", w, 210), ("-5 °C", a, 400)], "POV : six heures du matin, il fait moins cinq."),
-  ("TOI", [("PARE-BRISE", a, 240), ("GELÉ", w, 360)], "Le pare-brise est complètement gelé."),
-  ("TOI", [("TU GRATTES...", w, 230), ("TU REGRATTES", a, 220)], "Tu grattes, et dix secondes plus tard, tu regrattes."),
-  ("LE CHAUFFAGE", [("MET UNE", w, 220), ("ÉTERNITÉ", a, 270), ("À DÉMARRER", w, 190)], "Le chauffage, lui, met une éternité à démarrer."),
-  ("À TOI", [("TON ASTUCE", w, 230), ("CONTRE LE GEL ?", a, 170)], "Et toi, c'est quoi ton astuce contre le gel ?")],
+  ("LA RÈGLE", [("CHAQUE CONDUCTEUR", w, 150), ("9 H MINI", a, 300), ("DE REPOS", w, 220)], "Chaque conducteur doit prendre au moins neuf heures de repos."),
+  ("LA RÈGLE", [("DANS LES 30 H", a, 230), ("APRÈS TON REPOS", w, 170), ("PRÉCÉDENT", w, 170)], "À prendre dans les trente heures après son repos précédent."),
+  ("À TOI", [("T'AS DÉJÀ ROULÉ", w, 190), ("EN DOUBLE ?", a, 280)], "Et toi, t'as déjà roulé en double équipage ?")],
+ "repas": [
+  ("À TOI DE RÉPONDRE", [("TON REPAS", w, 230), ("DE MIDI", a, 280), ("TU MANGES QUOI ?", w, 150)], "Ton repas de midi sur la route. Tu manges quoi ?"),
+  ("N° 1", [("LA GAMELLE", a, 240), ("DE LA MAISON", w, 200)], "Numéro un, la gamelle préparée à la maison."),
+  ("N° 2", [("LE RESTO", a, 260), ("ROUTIER", w, 260)], "Numéro deux, le resto routier."),
+  ("N° 3", [("LE SANDWICH", a, 230), ("DE LA STATION", w, 200)], "Numéro trois, le sandwich de la station."),
+  ("À TOI", [("VOTE EN", w, 220), ("COMMENTAIRE", a, 170), ("1, 2 OU 3 ?", w, 220)], "Vote en commentaire : un, deux ou trois ?")],
+ "plein": [
+  ("POV ROUTIER", [("TU FAIS", w, 240), ("LE PLEIN", a, 300)], "POV : tu fais le plein du camion."),
+  ("TOI", [("LE COMPTEUR", a, 230), ("TOURNE, TOURNE,", w, 190), ("TOURNE...", w, 260)], "Le compteur de la pompe tourne, et tourne, et tourne."),
+  ("TOI", [("TU REGARDES", w, 230), ("AILLEURS", a, 300)], "Tu regardes ailleurs, pour pas voir le montant."),
+  ("À TOI", [("TU REGARDES", w, 220), ("LE COMPTEUR ?", a, 190), ("OU AILLEURS ?", w, 190)], "Et toi, tu regardes le compteur, ou tu regardes ailleurs ?")],
 }
 
 # Début de chaque scène (s) depuis la transcription Speko (word_timestamps), sans la scène 1
-CUTS = {"aire": [3.9, 8.0, 12.6],
- "reveillon": [5.7, 9.0, 12.5, 16.2],
- "voeux": [2.5, 6.6, 9.6, 12.6, 16.4],
- "split": [4.9, 6.7, 7.9, 14.9, 18.3],
- "quai": [4.7, 7.3, 11.0, 15.7],
- "hebdo": [4.5, 5.9, 7.9, 10.6, 13.2, 17.3, 20.1],
- "givre": [3.8, 7.3, 10.5, 14.9]}
+CUTS = {"ferry": [3.7, 5.0, 7.0, 9.1, 12.4, 15.9],
+ "ville": [3.6, 7.8, 12.6, 16.5],
+ "avance": [6.1, 10.1, 15.1],
+ "lit": [5.5, 8.8, 11.4, 15.7],
+ "equipage": [6.1, 7.4, 8.5, 13.9, 18.1],
+ "repas": [5.7, 9.8, 12.9, 16.2],
+ "plein": [2.3, 7.8, 11.0]}
 
 def font(p, s): return ImageFont.truetype(p, s)
 
